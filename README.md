@@ -2,16 +2,15 @@
 
 一个跑在 Apple Watch 上的轻量 AI 快捷指令方案。
 
-今天尝试了常规的方法：使用Data Jar 和本地文件存上下文，结果手表的老bug导致一直在转圈，于是把对话记录和模型状态全搬到 Cloudflare Worker + KV 里，现在手表端只管发请求收回复，很简单的一个原理，直连也能用:D
+今天尝试了常规的方法：使用Data Jar 和本地文件存上下文，结果手表的老bug导致一直在转圈，于是把对话记录和模型状态全搬到 Cloudflare Worker + KV 里，现在手表端只管发请求收回复，直连也能用！
 
-用 Cloudflare Worker + KV 托管对话记录和当前模型，避开了 watchOS 上读写本地文件或 Data Jar 经常卡死转圈的问题。支持接任意 OpenAI 兼容 API，也可以顺手挂一个免费的 Tavily 接口做联网搜索。
+用 Cloudflare Worker + KV 托管对话记录和当前模型，避开了 watchOS 上读写本地文件或 Data Jar 经常卡死转圈的问题，支持接任意 OpenAI 兼容 API。
 
 ## 功能
 
 - 手表端零依赖：历史记录和模型状态都存在 Cloudflare KV，不碰 Data Jar 和本地文件。
 - 切模型不丢上下文：切换模型只改 `curModel`，历史对话保留；`New Chat` 只清历史，不重置模型。
 - 兼容 OpenAI 格式：DeepSeek、硅基流动、OpenRouter、Kimi 等支持 `/v1/chat/completions` 的接口都能用。
-- 可选联网搜索：填了 `TAVILY_API_KEY` 后，提问里带“搜 / 查一下 / 新闻 / 天气 / 最新”等词才会触发搜索，平时闲聊不扣额度。
 - 报错可见：接口报错时直接弹窗把原因打出来，方便排查。
 
 ## 准备
@@ -19,7 +18,6 @@
 1. iPhone 和 Apple Watch（自带 Shortcuts / 快捷指令）。
 2. 一个免费的 Cloudflare 账号。想在国内手表不挂代理直连的话，需要绑一个自己的域名；平时走代理或海外网络直接用默认的 `*.workers.dev` 就行。
 3. 任意 OpenAI 兼容平台的 API Key、Base URL 和模型 ID（比如 `deepseek-chat`）。
-4. （可选）[Tavily](https://tavily.com/) 免费 API Key，每月 1,000 次搜索，不用绑卡。
 
 ## 部署
 
@@ -37,7 +35,6 @@
    - `OPENAI_BASE_URL`（Text）：比如 `https://api.deepseek.com/v1` 或 `https://api.siliconflow.cn/v1`
    - `OPENAI_API_KEY`（Secret / 机密）：你的 API Key
    - `DEFAULT_MODEL`（Text，可选）：默认模型 ID，比如 `deepseek-chat`
-   - `TAVILY_API_KEY`（Secret / 机密，可选）：Tavily Key，不填就不联网
 5. 国内直连用户可以在 **Domains & Routes（域和路由）** 里绑一个自己的子域名，比如 `ai.yourdomain.com`。
 
 ### 3. 导入快捷指令
@@ -53,7 +50,7 @@
 
 - **手表上没刷新出新快捷指令**：先确认手表连上 Wi-Fi（iCloud 同步比蓝牙快不少）；在手表上连按两下数码表冠（Digital Crown），把 Shortcuts 左滑关掉再重开，还不行就重启一次手表。
 - **怎么看 Worker 部署成功没**：浏览器直接打开 Worker 根地址，看到 `Watch AI Worker is running.` 就正常。
-- **当前状态说明**：这套架构（Cloudflare Worker + KV + Tavily）已在 Apple Watch Series 10 真机跑通（原自用 Gemini 版）；现在放出来的 OpenAI 兼容版核心逻辑跑过模拟测试，还没用真实第三方 Key 联调过，有问题欢迎开 Issue 反馈。
+- **当前状态说明**：这套架构（Cloudflare Worker + KV）已在 Apple Watch Series 10 真机跑通（原自用 Gemini 版）；现在放出来的 OpenAI 兼容版核心逻辑跑过模拟测试，还没用真实第三方 Key 联调过，有问题欢迎开 Issue 反馈。
 
 ## License
 
