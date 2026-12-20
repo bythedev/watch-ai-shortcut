@@ -2,20 +2,20 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // 1. New Chat：只清空云端对话历史，保留当前模型
+    // 1. New Chat: Clear cloud chat history only, keep the current model
     if (url.pathname === "/new-chat" && request.method === "POST") {
       await env.CHAT_KV.delete("history");
-      return Response.json({ ok: true, message: "已开启新对话" });
+      return Response.json({ ok: true, message: "New chat started" });
     }
 
-    // 2. Choose Model：只切换模型，保留上下文不丢失
+    // 2. Choose Model: Switch the model only, preserving conversation context
     if (url.pathname === "/set-model" && request.method === "POST") {
       const { model } = await request.json();
       if (model) await env.CHAT_KV.put("curModel", model);
       return Response.json({ ok: true, model });
     }
 
-    // 3. 聊天接口：同时兼容 /chat 与 /v1beta/interactions
+    // 3. Chat endpoint: Compatible with both /chat and /v1beta/interactions
     if (
       (url.pathname === "/chat" || url.pathname === "/v1beta/interactions") &&
       request.method === "POST"
@@ -36,15 +36,15 @@ export default {
 
       if (!apiKey || apiKey === "YOUR_API_KEY") {
         return Response.json({
-          reply: "[配置提示] 请先在快捷指令或 Cloudflare 环境变量中填写你的 API Key。",
-          steps: [{ content: [{ text: "[配置提示] 请先在快捷指令或 Cloudflare 环境变量中填写你的 API Key。" }] }],
+          reply: "[Config Notice] Please set your API Key in the Shortcut or Cloudflare environment variables first.",
+          steps: [{ content: [{ text: "[Config Notice] Please set your API Key in the Shortcut or Cloudflare environment variables first." }] }],
         });
       }
 
       const rawInput = typeof body.input === "string" ? body.input : (body.message || "");
       let userContent = rawInput;
 
-      // 可选：关键词触发 Tavily 免费联网搜索
+      // Optional: Trigger Tavily free web search based on keywords
       const needSearch = /搜|查一下|查查|新闻|天气|热搜|今天|最新|实时|比分|股价|价格|汇率|search/i.test(rawInput);
       if (needSearch && env.TAVILY_API_KEY) {
         try {
@@ -67,13 +67,13 @@ export default {
               .join("\n");
             if (snippets) {
               const today = new Date().toISOString().slice(0, 10);
-              userContent = `用户问题：${rawInput}\n\n[联网搜索结果（${today}）]\n${snippets}\n\n请结合以上实时搜索结果直接简洁回答。`;
+              userContent = `User question: ${rawInput}\n\n[Web Search Results (${today})]\n${snippets}\n\nPlease answer directly and concisely based on the real-time search results above.`;
             }
           }
         } catch (_) {}
       }
 
-      // 从 KV 读取最近 10 轮历史对话
+      // Load the last 10 rounds of chat history from KV
       let history = [];
       try {
         const saved = await env.CHAT_KV.get("history");
@@ -85,7 +85,7 @@ export default {
       const systemPrompt =
         body.system_instruction ||
         env.SYSTEM_PROMPT ||
-        "你是运行在 Apple Watch 上的随身 AI 助手。请用简洁、口语化的中文回复，每次控制在 2 到 4 句话以内，方便在小屏幕上快速阅读。";
+        "You are a pocket AI assistant running on Apple Watch. Reply concisely and conversationally in 2 to 4 sentences so it is easy to read on a small screen.";
 
       const messages = [
         { role: "system", content: systemPrompt },
@@ -110,14 +110,14 @@ export default {
 
         if (!upstream.ok) {
           const errMsg = data?.error?.message || JSON.stringify(data);
-          const text = `[${curModel} 报错] ${errMsg}`;
+          const text = `[${curModel} Error] ${errMsg}`;
           return Response.json({
             reply: text,
             steps: [{ content: [{ text }] }],
           });
         }
 
-        const reply = data?.choices?.[0]?.message?.content?.trim() || "(模型未返回内容)";
+        const reply = data?.choices?.[0]?.message?.content?.trim() || "(No content returned by model)";
 
         const updatedHistory = [
           ...history,
@@ -133,7 +133,7 @@ export default {
           outputs: [{ text: reply }],
         });
       } catch (err) {
-        const text = `[网络异常] ${err.message}`;
+        const text = `[Network Error] ${err.message}`;
         return Response.json({
           reply: text,
           steps: [{ content: [{ text }] }],
