@@ -2,6 +2,8 @@
 
 一个跑在 Apple Watch 上的轻量 AI 快捷指令方案。
 
+今天尝试了常规的方法：使用Data Jar 和本地文件存上下文，结果手表的老bug导致一直在转圈，于是把对话记录和模型状态全搬到 Cloudflare Worker + KV 里，现在手表端只管发请求收回复，很简单的一个原理，直连也能用:D
+
 用 Cloudflare Worker + KV 托管对话记录和当前模型，避开了 watchOS 上读写本地文件或 Data Jar 经常卡死转圈的问题。支持接任意 OpenAI 兼容 API，也可以顺手挂一个免费的 Tavily 接口做联网搜索。
 
 ## 功能
