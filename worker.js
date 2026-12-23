@@ -2,6 +2,16 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Health check endpoint
+    if (request.method === "GET" && url.pathname === "/") {
+      return new Response("Watch AI Worker is running.", { status: 200 });
+    }
+
+    // Require ACCESS_TOKEN for all protected routes
+    if (!env.ACCESS_TOKEN || request.headers.get("x-access-token") !== env.ACCESS_TOKEN) {
+      return new Response("Unauthorized", { status: 401 });
+    }
+
     // 1. New Chat: Clear cloud chat history only, keep the current model
     if (url.pathname === "/new-chat" && request.method === "POST") {
       await env.CHAT_KV.delete("history");
