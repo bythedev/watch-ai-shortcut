@@ -2,11 +2,7 @@
 
 # watch-ai-shortcut
 
-一个跑在 Apple Watch 上的轻量 AI 快捷指令方案。
-
-今天尝试了常规的方法：使用Data Jar 和本地文件存上下文，结果手表的老bug导致一直在转圈，于是把对话记录和模型状态全搬到 Cloudflare Worker + KV 里，现在手表端只管发请求收回复，可自选添加调用搜索工具，直连也能用👍
-
-用 Cloudflare Worker + KV 托管对话记录和当前模型，避开了 watchOS 上读写本地文件或 Data Jar 经常卡死转圈的问题，支持接任意 OpenAI 兼容 API。
+一个跑在 Apple Watch 上的轻量 AI 快捷指令方案。今天尝试了常规的方法：使用 Data Jar 和本地文件存上下文，结果手表的老 bug 导致一直在转圈，于是把对话记录和模型状态全搬到 **Cloudflare Worker + KV** 里，现在手表端只管发请求收回复，支持接任意 OpenAI 兼容 API，还可选添加调用搜索工具，直连也能用👍
 
 ## 功能
 
@@ -36,17 +32,19 @@
 4. 进 **Settings（设置）→ Variables and Secrets（变量和机密）**，加上环境变量：
    - `OPENAI_BASE_URL`（Text）：比如 `https://api.deepseek.com/v1` 或 `https://api.siliconflow.cn/v1`
    - `OPENAI_API_KEY`（Secret / 机密）：你的 API Key
+   - `ACCESS_TOKEN`（Secret / 机密，必填）：填一串自定义长随机字符，用于校验快捷指令请求
    - `DEFAULT_MODEL`（Text，可选）：默认模型 ID，比如 `deepseek-chat`
 5. 国内直连用户可以在 **Domains & Routes（域和路由）** 里绑一个自己的子域名，比如 `ai.yourdomain.com`。
 
 ### 3. 导入快捷指令
-1. 在 iPhone 点这里导入：[WatchAI 快捷指令（iCloud）](https://www.icloud.com/shortcuts/0e0abd13c05f4be38120f41f55e64d0a)
+1. 在 iPhone 点这里导入：[WatchAI 快捷指令 (iCloud)](https://www.icloud.com/shortcuts/0e0abd13c05f4be38120f41f55e64d0a)
 2. 打开 `WatchAI` 编辑页，把里面 **3 处 `YOUR_DOMAIN`** 全换成自己的 Worker 域名（后面的 `/set-model`、`/new-chat`、`/v1beta/interactions` 路径别删）：
    - `Choose Model` 分支下的 `/set-model`
    - `New Chat` 分支下的 `/new-chat`
    - 主流程里的 `/v1beta/interactions`
-3. 在 `Choose Model` 分支的 **List（列表）** 里，把占位词 `model names` 改成你平台支持的真实模型 ID（比如 `deepseek-chat`、`deepseek-reasoner`）。
-4. 点底部详情按钮（`i`），确认打开 **Show on Apple Watch（在 Apple Watch 上显示）**。
+3. 在上面这 3 个请求（`/set-model`、`/new-chat`、`/v1beta/interactions`）的 **Headers（请求头）** 中添加 `x-access-token`，填入与 Cloudflare 中 `ACCESS_TOKEN` 相同的字符。
+4. 在 `Choose Model` 分支的 **List（列表）** 里，把占位词 `model names` 改成你平台支持的真实模型 ID（比如 `deepseek-chat`、`deepseek-reasoner`）。
+5. 点底部详情按钮（`i`），确认打开 **Show on Apple Watch（在 Apple Watch 上显示）**。
 
 ## 常见问题
 
