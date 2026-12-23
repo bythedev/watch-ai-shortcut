@@ -2,11 +2,7 @@
 
 English | [简体中文](./README_ZH.md)
 
-A lightweight AI shortcut solution built for Apple Watch.
-
-When trying the usual approaches—storing conversation context in Data Jar or local files—a long-standing watchOS bug caused Shortcuts to spin indefinitely. Moving both conversation history and model state to **Cloudflare Worker + KV** solves this completely: the watch only needs to send requests and display replies. Optional web search tool support is included, and it works over direct connections as well. 👍
-
-By offloading chat history and active model state to Cloudflare Worker + KV, this project avoids the frequent hangs and spinning loops of reading/writing local files or Data Jar on watchOS, while supporting any OpenAI-compatible API.
+A lightweight AI shortcut solution built for Apple Watch. Storing conversation context in Data Jar or local files on watchOS tends to hang and spin indefinitely, so this project moves chat history and model state to **Cloudflare Worker + KV**. The watch only sends requests and displays replies, with support for any OpenAI-compatible API and optional web search tools.
 
 ## Features
 
@@ -36,6 +32,7 @@ By offloading chat history and active model state to Cloudflare Worker + KV, thi
 4. Open **Settings → Variables and Secrets** and add the following environment variables:
    - `OPENAI_BASE_URL` (Text): e.g., `https://api.deepseek.com/v1` or `https://api.siliconflow.cn/v1`
    - `OPENAI_API_KEY` (Secret): your API key
+   - `ACCESS_TOKEN` (Secret, required): a custom long random string used to authenticate requests from your Shortcut
    - `DEFAULT_MODEL` (Text, optional): default model ID, e.g., `deepseek-chat`
 5. *(Optional for direct connection in mainland China)* Under **Domains & Routes**, bind a custom subdomain such as `ai.yourdomain.com`.
 
@@ -45,8 +42,9 @@ By offloading chat history and active model state to Cloudflare Worker + KV, thi
    - `/set-model` under the `Choose Model` branch
    - `/new-chat` under the `New Chat` branch
    - `/v1beta/interactions` in the main flow
-3. In the **List** action inside the `Choose Model` branch, replace the placeholder `model names` with actual model IDs supported by your provider (e.g., `deepseek-chat`, `deepseek-reasoner`).
-4. Tap the info button (`i`) at the bottom and make sure **Show on Apple Watch** is enabled.
+3. In the **Headers** of all 3 requests above (`/set-model`, `/new-chat`, and `/v1beta/interactions`), add a header named `x-access-token` with the exact same value you set for `ACCESS_TOKEN` in Cloudflare.
+4. In the **List** action inside the `Choose Model` branch, replace the placeholder `model names` with actual model IDs supported by your provider (e.g., `deepseek-chat`, `deepseek-reasoner`).
+5. Tap the info button (`i`) at the bottom and make sure **Show on Apple Watch** is enabled.
 
 ## FAQ
 
